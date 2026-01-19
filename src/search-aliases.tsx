@@ -1,7 +1,7 @@
 import { Action, ActionPanel, Color, Icon, List, showToast, Toast } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { useState } from "react";
-import { Alias, AliasFilter, getAliases, toggleAlias } from "./api";
+import { Alias, AliasFilter, getAliases, toggleAlias, updateAlias } from "./api";
 
 const PAGE_SIZE = 20;
 
@@ -20,6 +20,23 @@ export default function Command() {
     },
     [searchText, filter],
   );
+
+  const handlePinAlias = async (alias: Alias) => {
+    const newPinned = !alias.pinned;
+    try {
+      await mutate(updateAlias(alias.id, {pinned: newPinned}), {
+        optimisticUpdate: (currentData) =>
+          currentData?.map((a) => (a.id === alias.id ? { ...a, pinned: newPinned } : a)),
+      });
+      await showToast({ style: Toast.Style.Success, title: `Alias ${newPinned ? "pinned" : "unpinned"}` });
+    } catch (error) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: `Failed to ${newPinned ? "pin" : "unpin"} alias`,
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  };
 
   const handleToggleAlias = async (alias: Alias) => {
     const newEnabled = !alias.enabled;
@@ -61,7 +78,7 @@ export default function Command() {
           title={alias.email}
           subtitle={alias.mailboxes.map((m) => m.email).join(", ")}
           accessories={[
-            alias.pinned ? { icon: { source: Icon.Geopin, tintColor: Color.Yellow }, tooltip: "Pinned" } : {},
+            alias.pinned ? { icon: { source: Icon.Tack, tintColor: Color.Yellow }, tooltip: "Pinned" } : {},
             !alias.enabled ? { icon: { source: Icon.CircleDisabled, tintColor: Color.Red }, tooltip: "Disabled" } : {},
             { text: `${alias.nb_forward} fwd`, tooltip: "Forwarded" },
             { text: `${alias.nb_reply} rep`, tooltip: "Replied" },
@@ -78,6 +95,12 @@ export default function Command() {
                 title="Copy All Mailboxes"
                 content={alias.mailboxes.map((m) => m.email).join(", ")}
                 shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+              />
+              <Action
+                title={alias.pinned? "Unpin" : "Pin"}
+                icon={alias.enabled ? Icon.TackDisabled : Icon.Tack}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "p" }}
+                onAction={() => handlePinAlias(alias)}
               />
               <Action
                 title={alias.enabled ? "Disable" : "Enable"}
