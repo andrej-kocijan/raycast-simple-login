@@ -1,7 +1,7 @@
-import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
+import { Action, ActionPanel, Color, Icon, List, showToast, Toast } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { useState } from "react";
-import { AliasFilter, getAliases } from "./api";
+import { Alias, AliasFilter, getAliases, toggleAlias } from "./api";
 
 const PAGE_SIZE = 20;
 
@@ -9,7 +9,7 @@ export default function Command() {
   const [searchText, setSearchText] = useState("");
   const [filter, setFilter] = useState<AliasFilter | "all">("all");
 
-  const { isLoading, data, pagination } = useCachedPromise(
+  const { isLoading, data, pagination, mutate } = useCachedPromise(
     (query: string, filterValue: AliasFilter | "all") => async (options: { page: number }) => {
       const aliases = await getAliases({
         page_id: options.page,
@@ -20,6 +20,23 @@ export default function Command() {
     },
     [searchText, filter],
   );
+
+  const handleToggleAlias = async (alias: Alias) => {
+    const newEnabled = !alias.enabled;
+    try {
+      await mutate(toggleAlias(alias.id), {
+        optimisticUpdate: (currentData) =>
+          currentData?.map((a) => (a.id === alias.id ? { ...a, enabled: newEnabled } : a)),
+      });
+      await showToast({ style: Toast.Style.Success, title: `Alias ${newEnabled ? "enabled" : "disabled"}` });
+    } catch (error) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: `Failed to ${newEnabled ? "enable" : "disable"} alias`,
+        message: error instanceof Error ? error.message : "Unknown error",
+      });
+    }
+  };
 
   return (
     <List
@@ -61,6 +78,12 @@ export default function Command() {
                 title="Copy All Mailboxes"
                 content={alias.mailboxes.map((m) => m.email).join(", ")}
                 shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+              />
+              <Action
+                title={alias.enabled ? "Disable" : "Enable"}
+                icon={alias.enabled ? Icon.CircleDisabled : Icon.CheckCircle}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "t" }}
+                onAction={() => handleToggleAlias(alias)}
               />
             </ActionPanel>
           }

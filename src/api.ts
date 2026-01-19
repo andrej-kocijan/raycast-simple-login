@@ -215,3 +215,30 @@ export async function getAliases(params: GetAliasesParams): Promise<Alias[]> {
   });
   return response.aliases;
 }
+
+interface ToggleAliasResponse {
+  enabled: boolean;
+}
+
+export async function toggleAlias(aliasId: number): Promise<boolean> {
+  const response = await request<ToggleAliasResponse>(`/aliases/${aliasId}/toggle`, {
+    method: "POST",
+  });
+  return response.enabled;
+}
+
+export interface UpdateAliasOptions {
+  note?: string;
+  name?: string;
+  mailbox_id?: number;
+  mailbox_ids?: number[];
+  disable_pgp?: boolean;
+  pinned?: boolean;
+}
+
+export async function updateAlias(aliasId: number, options: UpdateAliasOptions): Promise<Alias> {
+  return request<Alias>(`/aliases/${aliasId}`, {
+    method: "PATCH",
+    body: JSON.stringify(options),
+  });
+}
