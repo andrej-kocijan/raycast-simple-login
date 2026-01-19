@@ -1,0 +1,71 @@
+import { Action, ActionPanel, Color, Icon, List } from "@raycast/api";
+import { useCachedPromise } from "@raycast/utils";
+import { useState } from "react";
+import { AliasFilter, getAliases } from "./api";
+
+const PAGE_SIZE = 20;
+
+export default function Command() {
+  const [searchText, setSearchText] = useState("");
+  const [filter, setFilter] = useState<AliasFilter | "all">("all");
+
+  const { isLoading, data, pagination } = useCachedPromise(
+    (query: string, filterValue: AliasFilter | "all") => async (options: { page: number }) => {
+      const aliases = await getAliases({
+        page_id: options.page,
+        query: query || undefined,
+        filter: filterValue === "all" ? undefined : filterValue,
+      });
+      return { data: aliases, hasMore: aliases.length === PAGE_SIZE };
+    },
+    [searchText, filter],
+  );
+
+  return (
+    <List
+      isLoading={isLoading}
+      onSearchTextChange={setSearchText}
+      filtering={false}
+      throttle
+      pagination={pagination}
+      searchBarAccessory={
+        <List.Dropdown tooltip="Filter" value={filter} onChange={(value) => setFilter(value as AliasFilter | "all")}>
+          <List.Dropdown.Item title="All" value="all" />
+          <List.Dropdown.Item title="Enabled" value="enabled" />
+          <List.Dropdown.Item title="Disabled" value="disabled" />
+          <List.Dropdown.Item title="Pinned" value="pinned" />
+        </List.Dropdown>
+      }
+    >
+      <List.EmptyView title="No aliases found" description="Try adjusting your search or filter" />
+      {data?.map((alias) => (
+        <List.Item
+          key={alias.id}
+          title={alias.email}
+          subtitle={alias.mailboxes.map((m) => m.email).join(", ")}
+          accessories={[
+            alias.pinned ? { icon: { source: Icon.Geopin, tintColor: Color.Yellow }, tooltip: "Pinned" } : {},
+            !alias.enabled ? { icon: { source: Icon.CircleDisabled, tintColor: Color.Red }, tooltip: "Disabled" } : {},
+            { text: `${alias.nb_forward} fwd`, tooltip: "Forwarded" },
+            { text: `${alias.nb_reply} rep`, tooltip: "Replied" },
+            { text: `${alias.nb_block} blk`, tooltip: "Blocked" },
+          ]}
+          actions={
+            <ActionPanel>
+              <Action.CopyToClipboard
+                title="Copy Alias"
+                content={alias.email}
+                shortcut={{ modifiers: ["cmd"], key: "c" }}
+              />
+              <Action.CopyToClipboard
+                title="Copy All Mailboxes"
+                content={alias.mailboxes.map((m) => m.email).join(", ")}
+                shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
+              />
+            </ActionPanel>
+          }
+        />
+      ))}
+    </List>
+  );
+}
