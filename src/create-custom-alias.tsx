@@ -43,7 +43,14 @@ export default function Command() {
       }
     },
     validation: {
-      alias_prefix: FormValidation.Required,
+      alias_prefix: (value) => {
+        if (!value) {
+          return "Alias prefix is required";
+        }
+        if (!/^[a-z0-9._-]+$/.test(value)) {
+          return "Only lowercase letters, numbers, dots, dashes and underscores are allowed";
+        }
+      },
       signed_suffix: FormValidation.Required,
       mailbox_ids: (value) => {
         if (!value || value.length === 0) {
