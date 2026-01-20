@@ -24,7 +24,7 @@ export default function Command() {
   const handlePinAlias = async (alias: Alias) => {
     const newPinned = !alias.pinned;
     try {
-      await mutate(updateAlias(alias.id, {pinned: newPinned}), {
+      await mutate(updateAlias(alias.id, { pinned: newPinned }), {
         optimisticUpdate: (currentData) =>
           currentData?.map((a) => (a.id === alias.id ? { ...a, pinned: newPinned } : a)),
       });
@@ -97,7 +97,7 @@ export default function Command() {
                 shortcut={{ modifiers: ["cmd", "shift"], key: "c" }}
               />
               <Action
-                title={alias.pinned? "Unpin" : "Pin"}
+                title={alias.pinned ? "Unpin" : "Pin"}
                 icon={alias.enabled ? Icon.TackDisabled : Icon.Tack}
                 shortcut={{ modifiers: ["cmd", "shift"], key: "p" }}
                 onAction={() => handlePinAlias(alias)}

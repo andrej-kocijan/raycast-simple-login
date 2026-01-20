@@ -49,8 +49,8 @@
       ]
     },
     {
-      "name": "search-aliases",
-      "title": "Search Aliases",
+      "name": "my-aliases",
+      "title": "My Aliases",
       "subtitle": "SimpleLogin",
       "description": "View and search your email aliases",
       "mode": "view",
