@@ -13,7 +13,7 @@ export default async function Command() {
     await Clipboard.copy(alias.email);
 
     await toast.hide();
-    await showHUD(`✓ Copied ${alias.email}`);
+    await showHUD(`Copied ${alias.email}`);
   } catch (error) {
     toast.style = Toast.Style.Failure;
     toast.title = "Failed to create alias";

@@ -11,7 +11,8 @@
   ],
   "categories": [
     "Security",
-    "Productivity"
+    "Productivity",
+    "Communication"
   ],
   "license": "MIT",
   "keywords": [
@@ -70,7 +71,7 @@
       "description": "Your SimpleLogin API key",
       "type": "password",
       "required": true,
-      "placeholder": "Get it from https://app.simplelogin.io/dashboard/api_key"
+      "placeholder": "Enter your SimpleLogin API key"
     }
   ],
   "dependencies": {
